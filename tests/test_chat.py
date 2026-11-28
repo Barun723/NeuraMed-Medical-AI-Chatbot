@@ -76,11 +76,13 @@ class ChatTests(unittest.TestCase):
         from langchain_core.runnables import RunnableLambda
         from app.components import retriever
         queries = []
+        retrieval_options = {}
         def search(query):
             queries.append(query)
             return [Document(page_content='Diabetes is treated with medication.')]
         class Store:
             def as_retriever(self, **kwargs):
+                retrieval_options.update(kwargs)
                 return RunnableLambda(search)
         llm = FakeListChatModel(responses=['What treats diabetes?', 'Medication.'])
         with patch.object(retriever, 'load_vector_store', return_value=Store()), patch.object(retriever, 'load_llm', return_value=llm):
@@ -91,6 +93,7 @@ class ChatTests(unittest.TestCase):
                 {'role': 'assistant', 'content': 'A metabolic condition.'},
             ]})
             self.assertEqual(queries, ['What treats diabetes?'])
+            self.assertEqual(retrieval_options['search_kwargs']['k'], 5)
             self.assertEqual(result['result'], 'Medication.')
         retriever._qa_chain = None
 

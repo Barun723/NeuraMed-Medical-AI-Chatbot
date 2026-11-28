@@ -51,7 +51,7 @@ def create_qa_chain(refresh: bool = False):
             MessagesPlaceholder("chat_history"),
             ("human", "{input}"),
         ])
-        retriever = create_history_aware_retriever(llm, db.as_retriever(search_kwargs={"k": 3}), rewrite_prompt)
+        retriever = create_history_aware_retriever(llm, db.as_retriever(search_kwargs={"k": 5}), rewrite_prompt)
         answer_prompt = ChatPromptTemplate.from_messages([
             ("system", "Answer the medical question in 2-3 lines using only this context. "
                        "If the context is insufficient, say so.\nContext: {context}"),
