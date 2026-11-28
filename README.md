@@ -462,7 +462,7 @@ This project follows a clean modular structure — each component has a single r
 
 <div align="center">
 
-Built with ❤️ by **Mihir**
+Built with ❤️ by **Barun**
 
 *NeuraMed — Where Intelligence Meets Care*
 
