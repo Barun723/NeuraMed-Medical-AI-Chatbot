@@ -2546,9 +2546,9 @@
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                             {% if 'groq_api_key is not set' in error|lower %}
-                                ⚠️ Groq API key missing — create a project-root <code>.env</code> file with <code>GROQ_API_KEY=your_key</code>, then restart the server.
+                                ⚠️ Groq API key missing — set <code>GROQ_API_KEY</code> in Vercel Project Settings → Environment Variables, then redeploy. Locally, set it in <code>.env</code> and restart.
                             {% elif '401' in error or 'invalid_api_key' in error or 'Invalid API Key' in error %}
-                                ⚠️ Invalid API Key — Please set a valid <strong>GROQ_API_KEY</strong> in your <code>.env</code> file and restart the server.
+                                ⚠️ Invalid API Key — replace <strong>GROQ_API_KEY</strong> in Vercel Project Settings → Environment Variables and redeploy. Locally, update <code>.env</code> and restart.
                             {% elif 'connection' in error|lower or 'timeout' in error|lower or 'network' in error|lower %}
                                 ⚠️ Connection error — Unable to reach the AI service. Please check your internet connection and try again.
                             {% elif 'qa chain' in error|lower or 'vectorstore' in error|lower %}
@@ -3001,6 +3001,7 @@
         const chatForm = document.getElementById('chat-form');
         if (chatForm) {
             const sendBtn = document.getElementById('send-btn');
+            let requestPending = false;
             const appendMessage = (role, content) => {
                 const row = document.createElement('div');
                 row.className = `msg-row ${role}`;
@@ -3018,13 +3019,17 @@
                 const text = message.toLowerCase();
                 let friendly = '⚠️ Something went wrong. Please try again.';
                 if (text.includes('groq_api_key is not set')) {
-                    friendly = '⚠️ Groq API key missing — add GROQ_API_KEY to the project-root .env file and restart the server.';
+                    friendly = '⚠️ Groq API key missing — set GROQ_API_KEY in Vercel Project Settings → Environment Variables and redeploy. Locally, set it in .env and restart.';
                 } else if (text.includes('401') || text.includes('invalid_api_key')) {
-                    friendly = '⚠️ Invalid API key — set a valid GROQ_API_KEY in your .env file and restart the server.';
+                    friendly = '⚠️ Invalid API key — replace GROQ_API_KEY in Vercel Project Settings → Environment Variables and redeploy. Locally, update .env and restart.';
                 } else if (text.includes('connection') || text.includes('timeout') || text.includes('network')) {
                     friendly = '⚠️ Connection error — check your internet connection and try again.';
-                } else if (text.includes('qa chain') || text.includes('vectorstore')) {
-                    friendly = '⚠️ AI service unavailable — the knowledge base could not be initialized.';
+                } else if (text.includes('embedding') || text.includes('fastembed') || text.includes('onnx')) {
+                    friendly = '⚠️ The search model could not load. Check the server logs for the model download or cache error.';
+                } else if (text.includes('vector store') || text.includes('vectorstore') || text.includes('faiss')) {
+                    friendly = '⚠️ The medical index could not load. Check that both index.faiss and index.pkl are included in vectorstore/db_faiss.';
+                } else if (text.includes('qa chain')) {
+                    friendly = '⚠️ AI initialization failed. Check the server logs for the underlying error.';
                 } else if (text.includes('rate limit') || text.includes('429')) {
                     friendly = '⚠️ Rate limit reached — wait a moment and try again.';
                 }
@@ -3039,7 +3044,8 @@
                 e.preventDefault();
                 const box = document.getElementById('chat-box');
                 const val = ta.value.trim();
-                if (!val.trim()) return;
+                if (requestPending || !val.trim()) return;
+                requestPending = true;
 
                 const formData = new FormData(chatForm);
                 const welcome = document.getElementById('chat-welcome');
@@ -3055,6 +3061,7 @@
                 ta.value = '';
                 ta.style.height = 'auto';
                 sendBtn.disabled = true;
+                ta.disabled = true;
 
                 try {
                     const response = await fetch(chatForm.action, {
@@ -3077,7 +3084,9 @@
                     showError('Network connection failed');
                     ta.value = val;
                 } finally {
+                    requestPending = false;
                     sendBtn.disabled = false;
+                    ta.disabled = false;
                     box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
                     ta.focus();
                 }
@@ -3126,7 +3135,7 @@
                             <line x1="12" y1="8" x2="12" y2="12" />
                             <line x1="12" y1="16" x2="12.01" y2="16" />
                         </svg>
-                        <span>⚠️ Invalid API Key — Please set a valid <strong>GROQ_API_KEY</strong> in your <code>.env</code> file and restart the server.</span>
+                        <span>⚠️ Invalid API Key — replace <strong>GROQ_API_KEY</strong> in Vercel Project Settings → Environment Variables and redeploy. Locally, update <code>.env</code> and restart.</span>
                     `;
                 }
             });
