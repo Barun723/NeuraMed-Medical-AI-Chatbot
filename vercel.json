@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.py": {
-      "includeFiles": "vectorstore/db_faiss/**",
+      "includeFiles": "vectorstore/**",
       "maxDuration": 60
     }
   },
