@@ -3017,10 +3017,10 @@
 
             const showError = message => {
                 const text = message.toLowerCase();
-                let friendly = '⚠️ Something went wrong. Please try again.';
+                let friendly = '⚠️ The AI request failed. Check this deployment’s Function Logs for the detailed cause.';
                 if (text.includes('groq_api_key is not set')) {
                     friendly = '⚠️ Groq API key missing — set GROQ_API_KEY in Vercel Project Settings → Environment Variables and redeploy. Locally, set it in .env and restart.';
-                } else if (text.includes('401') || text.includes('invalid_api_key')) {
+                } else if (text.includes('401') || text.includes('invalid_api_key') || text.includes('invalid api key') || text.includes('unauthorized') || text.includes('authentication')) {
                     friendly = '⚠️ Invalid API key — replace GROQ_API_KEY in Vercel Project Settings → Environment Variables and redeploy. Locally, update .env and restart.';
                 } else if (text.includes('connection') || text.includes('timeout') || text.includes('network')) {
                     friendly = '⚠️ Connection error — check your internet connection and try again.';
@@ -3032,6 +3032,10 @@
                     friendly = '⚠️ AI initialization failed. Check the server logs for the underlying error.';
                 } else if (text.includes('rate limit') || text.includes('429')) {
                     friendly = '⚠️ Rate limit reached — wait a moment and try again.';
+                } else if (text.includes('insufficient_quota') || text.includes('billing') || text.includes('quota')) {
+                    friendly = '⚠️ Groq account quota or billing limit reached. Check the Groq Console account usage and limits.';
+                } else if (text.includes('model_not_found') || (text.includes('model') && (text.includes('not found') || text.includes('decommissioned')))) {
+                    friendly = '⚠️ The configured Groq model is unavailable. Check the model ID and availability in Groq Console.';
                 }
                 const bubble = document.createElement('div');
                 bubble.className = 'err-bubble';
