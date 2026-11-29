@@ -2278,8 +2278,8 @@
                 <div class="feat-card reveal d3" id="fc3">
                     <div class="feat-icon c-cyan">🔍</div>
                     <h3>Semantic Understanding</h3>
-                    <p>HuggingFace sentence transformers encode questions into high-dimensional vectors, finding
-                        semantically similar medical content far beyond keyword matching.</p>
+                    <p>FastEmbed runs the bundled BGE-small ONNX model to encode questions into 384-dimensional vectors
+                        and retrieve semantically related medical passages.</p>
                 </div>
                 <div class="feat-card reveal d1" id="fc4">
                     <div class="feat-icon c-teal">📚</div>
@@ -2341,10 +2341,10 @@
                 </div>
                 <div class="bento-card reveal d4" id="bc4">
                     <div class="bento-top">🤗</div>
-                    <h4>HuggingFace Embeddings</h4>
-                    <p>Sentence-transformers encode medical queries into 768-dim semantic vectors for precision
-                        retrieval.</p>
-                    <span class="bento-badge">v5.1.1</span>
+                    <h4>FastEmbed ONNX</h4>
+                    <p>The bundled BGE-small model encodes medical queries into 384-dimensional vectors for retrieval.
+                    </p>
+                    <span class="bento-badge">384 dimensions</span>
                 </div>
                 <div class="bento-card reveal d5" id="bc5">
                     <div class="bento-top">🐍</div>
@@ -2422,8 +2422,8 @@
                         <div class="step-num">02</div>
                         <div class="step-body">
                             <h3>Semantic Vectorization</h3>
-                            <p>HuggingFace sentence-transformers encode your query into a 768-dimensional vector,
-                                capturing true semantic meaning well beyond keyword matching.</p>
+                            <p>FastEmbed encodes your query into a 384-dimensional vector using the same bundled model
+                                used to build the medical index.</p>
                         </div>
                         <div class="step-before-line"></div>
                     </div>
@@ -2578,13 +2578,13 @@
                             <p class="welcome-p">Your AI-powered medical intelligence assistant. Ask me anything about
                                 symptoms, conditions, medications, or treatments.</p>
                             <div class="quick-row">
-                                <span class="qpill" role="button" tabindex="0" id="qp1" onclick="fillQ(this)">🤒 Common
+                                <span class="qpill" role="button" tabindex="0" id="qp1" data-query="What are common cold symptoms?" onclick="fillQ(this)">🤒 Common
                                     cold symptoms?</span>
-                                <span class="qpill" role="button" tabindex="0" id="qp2" onclick="fillQ(this)">❤️ Lower
+                                <span class="qpill" role="button" tabindex="0" id="qp2" data-query="How can I lower high blood pressure?" onclick="fillQ(this)">❤️ Lower
                                     blood pressure?</span>
-                                <span class="qpill" role="button" tabindex="0" id="qp3" onclick="fillQ(this)">🩸
+                                <span class="qpill" role="button" tabindex="0" id="qp3" data-query="How is diabetes managed?" onclick="fillQ(this)">🩸
                                     Diabetes management?</span>
-                                <span class="qpill" role="button" tabindex="0" id="qp4" onclick="fillQ(this)">🧠 Chronic
+                                <span class="qpill" role="button" tabindex="0" id="qp4" data-query="What causes chronic headaches?" onclick="fillQ(this)">🧠 Chronic
                                     headaches?</span>
                             </div>
                         </div>
@@ -2976,7 +2976,7 @@
         function fillQ(el) {
             const ta = document.getElementById('prompt-input');
             // Collapse all internal whitespace (newlines/spaces from HTML source formatting)
-            const cleanText = el.textContent.trim().replace(/\s+/g, ' ').replace(/^\S+\s/, '');
+            const cleanText = el.dataset.query || el.textContent.trim().replace(/\s+/g, ' ').replace(/^\S+\s/, '');
             ta.value = cleanText.trim();
             ta.focus(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px';
             document.getElementById('hero-chat').scrollIntoView({ behavior: 'smooth' });
