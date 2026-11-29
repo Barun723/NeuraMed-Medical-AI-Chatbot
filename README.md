@@ -48,7 +48,7 @@ Unlike generic LLM chatbots, NeuraMed **grounds every response** in real source 
 - Retrieves the most semantically relevant passages from indexed medical literature
 - Feeds the question + retrieved context to a Groq-accelerated LLM
 - Returns a precise, readable, evidence-grounded medical answer
-- Maintains conversational context across a session
+- Maintains recent conversational context across a session
 
 ---
 
@@ -90,13 +90,13 @@ Session: Append user message
 create_qa_chain()
     │
     ├─► Load FAISS VectorStore (from disk)
-    │       └─► HuggingFace Embeddings (sentence-transformers)
+    │       └─► FastEmbed BGE-small ONNX embeddings (384 dimensions)
     │
     ├─► Create Retriever (top-k similar chunks)
     │
     ├─► Load Groq LLM (openai/gpt-oss-120b)
     │
-    └─► RetrievalQA.invoke({"query": user_input})
+    └─► ConversationalQA.invoke({"question": user_input, "chat_history": ...})
             │
             ▼
         LangChain prompt template + retrieved docs
@@ -121,10 +121,10 @@ Render index.html (Jinja2 template)
 | **AI Orchestration** | LangChain | 0.3.27 | RAG pipeline, prompt management, chain composition |
 | **LLM Community** | langchain-community | 0.3.31 | FAISS vectorstore integrations |
 | **LLM Inference** | Groq (via langchain_groq) | 0.3.8 | Ultra-fast LPU-accelerated LLM inference |
-| **Embeddings** | HuggingFace (langchain_huggingface) | 0.3.1 | Sentence-transformer embeddings for semantic search |
-| **Vector Database** | FAISS-CPU | Latest | High-performance approximate nearest neighbor search |
-| **Embedding Model** | sentence-transformers | 5.1.1 | Encoding text into dense vector representations |
-| **PDF Processing** | PyPDF | Latest | Loading and parsing medical PDF documents |
+| **Embeddings** | FastEmbed (ONNX) | 0.9.0 | CPU embeddings for semantic search |
+| **Vector Database** | FAISS-CPU | 1.15.1 | High-performance approximate nearest neighbor search |
+| **Embedding Model** | BAAI/bge-small-en-v1.5 | 384 dimensions | Bundled ONNX model used for indexing and retrieval |
+| **PDF Processing** | PyPDF | 6.19.0 | Loading and parsing medical PDF documents |
 | **Environment** | python-dotenv | Latest | Secure API key management via `.env` |
 | **Templating** | Jinja2 (via Flask) | Built-in | Server-side HTML rendering with template filters |
 | **Frontend** | Vanilla HTML + CSS + JS | N/A | Premium UI with zero framework dependencies |
@@ -143,10 +143,10 @@ Healthcare via RAG/
 │   │
 │   ├── components/               # AI/ML components
 │   │   ├── data_loader.py        # PDF document loading (PyPDF)
-│   │   ├── embeddings.py         # HuggingFace embedding model initialization
+│   │   ├── embeddings.py         # FastEmbed ONNX model initialization
 │   │   ├── llm.py                # Groq LLM initialization
 │   │   ├── load_pdf.py           # PDF ingestion & chunking pipeline
-│   │   ├── retriever.py          # RAG chain creation (RetrievalQA)
+│   │   ├── retriever.py          # Conversational RAG chain creation
 │   │   └── vector_store.py       # FAISS vectorstore build & load
 │   │
 │   ├── common/                   # Shared utilities
@@ -190,7 +190,7 @@ Medical PDFs are parsed and split into overlapping 500-token chunks to preserve 
 ### Step 2: Vectorization & Indexing
 ```python
 # vector_store.py — Chunks are embedded and stored in FAISS
-HuggingFaceEmbeddings(model_name="sentence-transformers/...")
+FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5")
     → FAISS.from_documents(chunks, embedding)
     → saved to vectorstore/db_faiss/
 ```
@@ -200,7 +200,7 @@ Each chunk is encoded into a high-dimensional vector and indexed using FAISS for
 ```python
 # retriever.py — At inference time
 FAISS.load_local("vectorstore/db_faiss", embeddings)
-    .as_retriever(search_kwargs={"k": top_k})
+    .as_retriever(search_kwargs={"k": 5})
 ```
 Your question is encoded using the same embedding model, enabling semantic matching against the stored chunks.
 
@@ -208,11 +208,8 @@ Your question is encoded using the same embedding model, enabling semantic match
 ```python
 # llm.py + retriever.py
 ChatGroq(model="openai/gpt-oss-120b")
-RetrievalQA.from_chain_type(
-    llm=groq_llm,
-    retriever=faiss_retriever,
-    chain_type="stuff"
-)
+create_history_aware_retriever(llm, faiss_retriever, rewrite_prompt)
+create_retrieval_chain(retriever, create_stuff_documents_chain(llm, answer_prompt))
 ```
 The retrieved passages + your question are combined into a prompt and sent to Groq's LPU inference engine for ultra-fast generation.
 
@@ -278,7 +275,7 @@ pip install -r requirements.txt
 ```
 
 ### 4. Add Medical PDFs
-Place your medical PDF files inside the `data/` directory:
+Create a `data/` directory and place your medical PDF files inside it:
 ```
 data/
 ├── harrison_principles.pdf
@@ -288,9 +285,9 @@ data/
 
 ### 5. Build the Vector Store
 ```bash
-python -c "from app.components.load_pdf import ingest_documents; ingest_documents()"
+python -m app.components.data_loader
 ```
-This indexes all PDFs into `vectorstore/db_faiss/` — only needs to be done once (or when PDFs change).
+This indexes all PDFs into `vectorstore/db_faiss/`. The command exits with an error if the directory is missing, contains no readable PDFs, or indexing fails.
 
 ---
 
@@ -326,7 +323,7 @@ python -m app.application
 python -c "from app.application import app; app.run(debug=True)"
 ```
 
-The app will be available at: **http://localhost:5000**
+The app will be available at: **http://localhost:5001** by default. Set `PORT` to use another port, for example `PORT=5002 python -m app.application`.
 
 ### Deploying to Vercel
 
@@ -348,11 +345,11 @@ Generate a session secret locally with `openssl rand -hex 32`. Do not commit eit
 ### AI / Backend Features
 | Feature | Implementation |
 |---|---|
-| RAG (Retrieval-Augmented Generation) | LangChain `RetrievalQA` chain |
-| Semantic search | FAISS + HuggingFace embeddings |
+| RAG (Retrieval-Augmented Generation) | LangChain history-aware retrieval and document chain |
+| Semantic search | FAISS + FastEmbed BGE-small embeddings (384 dimensions) |
 | Fast LLM inference | Groq LPU (openai/gpt-oss-120b) |
 | PDF ingestion | PyPDF + RecursiveCharacterTextSplitter |
-| Session memory | Flask server-side sessions |
+| Session memory | Signed Flask cookies, bounded by serialized byte size |
 | Error handling | Custom exception class + try/catch |
 | Structured logging | Python logging module (logs/) |
 | Newline rendering | Custom `nl2br` Jinja2 filter |
@@ -410,14 +407,14 @@ Flask receives POST → session stores user message
           │
           ▼
 create_qa_chain() builds:
-  ┌── HuggingFaceEmbeddings (all-MiniLM-L6-v2 or similar)
+    ┌── FastEmbed BGE-small ONNX embeddings
   ├── FAISS.load_local("vectorstore/db_faiss")
   ├── retriever = vectorstore.as_retriever(k=3-5)
     └── ChatGroq(model="openai/gpt-oss-120b")
           │
           ▼
-RetrievalQA.invoke({"query": "What are the symptoms of diabetes?"})
-  ┌── Embed query → 768-dim vector
+ConversationalQA.invoke({"question": "What are the symptoms of diabetes?", "chat_history": [...]})
+    ┌── Embed query → 384-dim vector
   ├── FAISS search → top-k similar chunks (e.g., from medical textbook)
   ├── Build prompt: "[Context: ...retrieved passages...]\nQuestion: ..."
   └── Groq API → LLM generates answer
@@ -467,3 +464,11 @@ Built with ❤️ by **Barun**
 *NeuraMed — Where Intelligence Meets Care*
 
 </div>
+
+### Session configuration
+
+Set `FLASK_SECRET_KEY` to a random value in production. Render and Vercel require it automatically; set `APP_ENV=production` on other production hosts. Local development generates a private key in `instance/session-secret`, which is ignored by Git.
+
+Chat survives refresh and is cleared with the Clear chat control. History retains up to five recent exchanges within a 3,500-byte signed payload budget. Older exchanges are dropped first; unusually large latest exchanges are stored as excerpts. Questions are limited to 4,000 characters. Flask cookies are signed, not encrypted.
+
+Run regression checks with `python -m unittest discover -s tests -v`.

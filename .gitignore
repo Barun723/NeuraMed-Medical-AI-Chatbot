@@ -53,3 +53,6 @@ Thumbs.db
 # Data files (can be large)
 data/*.pdf
 data/*.csv
+
+# Local random session signing key
+instance/

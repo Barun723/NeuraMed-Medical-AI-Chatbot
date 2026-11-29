@@ -10,7 +10,7 @@ color 0A
 echo.
 echo  ============================================================
 echo     NeuraMed  --  Where Intelligence Meets Care
-echo     Built with heart by Mihir
+echo     Built with heart by Barun
 echo  ============================================================
 echo.
 
@@ -38,7 +38,7 @@ if errorlevel 1 (
 )
 
 echo  [OK]  Python found
-echo  [..] Launching Flask server on http://localhost:5000 ...
+echo  [..] Launching Flask server on http://localhost:5001 ...
 echo  [..] Browser will open automatically once server is ready.
 echo.
 echo  Press Ctrl+C to stop the server.
@@ -46,9 +46,9 @@ echo  ============================================================
 echo.
 
 :: ── Start the browser-opener in a separate window ──────────
-::    Uses PowerShell to poll until port 5000 is open,
+::    Uses PowerShell to poll until port 5001 is open,
 ::    then opens the browser (tries Chrome first, falls back to default). Timeout: 60 seconds.
-start "" powershell -NoProfile -WindowStyle Hidden -Command "$url = 'http://localhost:5000'; $max = 120; $i = 0; while ($i -lt $max) { try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect('127.0.0.1', 5000); $tcp.Close(); try { Start-Process 'chrome' $url -ErrorAction Stop } catch { Start-Process $url }; exit 0 } catch {} Start-Sleep -Milliseconds 500; $i++ }"
+start "" powershell -NoProfile -WindowStyle Hidden -Command "$url = 'http://localhost:5001'; $max = 120; $i = 0; while ($i -lt $max) { try { $tcp = New-Object System.Net.Sockets.TcpClient; $tcp.Connect('127.0.0.1', 5001); $tcp.Close(); try { Start-Process 'chrome' $url -ErrorAction Stop } catch { Start-Process $url }; exit 0 } catch {} Start-Sleep -Milliseconds 500; $i++ }"
 
 :: ── Load GROQ_API_KEY from .env if present ────────────────
 if exist .env (
